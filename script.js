@@ -1,5 +1,5 @@
 // Настройки игры: время в секундах, вероятность бесполезной находки.
-const SEARCH_SECONDS = 10;
+const SEARCH_SECONDS = 3;
 const FAILURE_CHANCE = 0.25;
 const PERSONAL_CHANCE = 0.25;
 const PERSONAL_FOLDERS = {'Кирдан':'kirdan', 'Изуа':'izua', 'Иммит':'immit', 'Ааразим':'aarazim'};
@@ -73,10 +73,33 @@ function showDocument(doc, scroll = true) {
   if (!doc) return;
   $('reading-title').textContent = doc.title;
   $('reading-title').hidden = !doc.title;
-  $('reading-text').replaceChildren();
-  for (const text of doc.paragraphs) {
-    const p = document.createElement('p'); p.textContent = text;
-    $('reading-text').append(p);
+  const reader = $('reading-text');
+  reader.replaceChildren();
+  const blocks = doc.blocks || (Array.isArray(doc.paragraphs) ? doc.paragraphs : [doc.paragraphs]).map(text => ({type:'text', text}));
+  for (const block of blocks) {
+    if (block.type === 'image') {
+      const img = document.createElement('img');
+      img.src = block.src; img.alt = 'Иллюстрация к записи';
+      img.style.cssText = 'display:block;max-width:100%;height:auto;margin:20px auto;cursor:zoom-in';
+      const link = document.createElement('a');
+      link.href = '#reading'; link.append(img);
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        const dialog = document.createElement('dialog');
+        dialog.style.cssText = 'max-width:96vw;max-height:96vh;padding:12px;background:#09090b;border:1px solid #c7ac72;color:white';
+        const full = img.cloneNode();
+        full.style.cssText = 'display:block;max-width:100%;max-height:78vh;height:auto;margin:auto;object-fit:contain';
+        const close = document.createElement('button'); close.textContent = 'Закрыть';
+        close.addEventListener('click', () => dialog.close());
+        dialog.append(full, close); document.body.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove(), {once:true});
+        dialog.showModal();
+      });
+      reader.append(link);
+    } else if (block.type === 'text') {
+      const p = document.createElement('p'); p.textContent = block.text;
+      p.style.whiteSpace = 'pre-wrap'; reader.append(p);
+    }
   }
   $('download-doc').hidden = !doc.path;
   if (doc.path) $('download-doc').href = doc.path; else $('download-doc').removeAttribute('href');
