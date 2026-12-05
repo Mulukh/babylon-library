@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вавилонская библиотека</title>
+<link rel="stylesheet" href="style.css">
+<script src="catalog.js" defer></script>
+<script src="script.js" defer></script>
+</head>
+<body>
+<main>
+<header><div class="ornament">✦ ───── ✦ ───── ✦</div><h1>Вавилонская библиотека</h1><p class="muted">Всё, что может быть познано, уже где-то записано.</p></header>
+<section id="login" class="panel">
+<form id="login-form"><label for="name">Кто ищет знаний?</label><input id="name" autocomplete="off" required placeholder="Имя персонажа"><button>Войти</button><p id="error" role="alert"></p></form>
+</section>
+<section id="room" hidden>
+<div class="panel"><p id="greeting"></p><button id="search">Начать поиск</button><div class="sigil" aria-hidden="true"><i></i><b>✧</b></div><p id="timer" role="status" aria-live="polite"></p><p id="result" role="status"></p><div class="actions"><button id="logout" class="quiet">Покинуть библиотеку</button><button id="reset" class="quiet">Сброс архива</button></div></div>
+<article id="reading" class="panel" hidden><h2 id="reading-title"></h2><div id="reading-text"></div><a id="download-doc" download>Скачать рукопись (Word)</a></article>
+<div class="panel"><div class="archive-head"><h2>Личный архив</h2><span id="count"></span></div><p id="empty" class="muted">Пока здесь ничего нет.</p><ul id="archive"></ul></div>
+</section>
+<footer>✦</footer>
+</main>
+</body></html>
