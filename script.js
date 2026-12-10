@@ -1,7 +1,7 @@
 // Настройки игры: время в секундах, вероятность бесполезной находки.
-const SEARCH_SECONDS = 3;
-const FAILURE_CHANCE = 0.25;
-const PERSONAL_CHANCE = 0.25;
+const SEARCH_SECONDS = 600;
+const FAILURE_CHANCE = 0.20;
+const PERSONAL_CHANCE = 0.30;
 const PERSONAL_FOLDERS = {'Кирдан':'kirdan', 'Изуа':'izua', 'Иммит':'immit', 'Ааразим':'aarazim'};
 const CHARACTERS = ['Кирдан', 'Изуа', 'Иммит', 'Ааразим', 'Снаггат'];
 const KEY = 'babylon-library-v1';
@@ -11,7 +11,6 @@ try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {};
 state.players ??= {};
 let current = CHARACTERS.includes(state.current) ? state.current : null;
 
-// У каждого персонажа свой архив и время окончания поиска.
 function player() {
   return state.players[current] ??= { archive: [], endsAt: null, last: null };
 }
@@ -57,7 +56,6 @@ $('search').addEventListener('click', () => {
   player().endsAt = Date.now() + SEARCH_SECONDS * 1000;
   player().last = null; player().failure = null; showDocument(null); save(); tick();
 });
-// Документы, которых ещё нет в архиве текущего персонажа.
 function accessible(d) { return current === 'Снаггат' || d.type === 'lore' || d.type === PERSONAL_FOLDERS[current]; }
 function available() { return DOCUMENTS.filter(d => accessible(d) && !player().archive.includes(d.id)); }
 function lastResult() {
@@ -73,39 +71,15 @@ function showDocument(doc, scroll = true) {
   if (!doc) return;
   $('reading-title').textContent = doc.title;
   $('reading-title').hidden = !doc.title;
-  const reader = $('reading-text');
-  reader.replaceChildren();
-  const blocks = doc.blocks || (Array.isArray(doc.paragraphs) ? doc.paragraphs : [doc.paragraphs]).map(text => ({type:'text', text}));
-  for (const block of blocks) {
-    if (block.type === 'image') {
-      const img = document.createElement('img');
-      img.src = block.src; img.alt = 'Иллюстрация к записи';
-      img.style.cssText = 'display:block;max-width:100%;height:auto;margin:20px auto;cursor:zoom-in';
-      const link = document.createElement('a');
-      link.href = '#reading'; link.append(img);
-      link.addEventListener('click', event => {
-        event.preventDefault();
-        const dialog = document.createElement('dialog');
-        dialog.style.cssText = 'max-width:96vw;max-height:96vh;padding:12px;background:#09090b;border:1px solid #c7ac72;color:white';
-        const full = img.cloneNode();
-        full.style.cssText = 'display:block;max-width:100%;max-height:78vh;height:auto;margin:auto;object-fit:contain';
-        const close = document.createElement('button'); close.textContent = 'Закрыть';
-        close.addEventListener('click', () => dialog.close());
-        dialog.append(full, close); document.body.append(dialog);
-        dialog.addEventListener('close', () => dialog.remove(), {once:true});
-        dialog.showModal();
-      });
-      reader.append(link);
-    } else if (block.type === 'text') {
-      const p = document.createElement('p'); p.textContent = block.text;
-      p.style.whiteSpace = 'pre-wrap'; reader.append(p);
-    }
+  $('reading-text').replaceChildren();
+  for (const text of doc.paragraphs) {
+    const p = document.createElement('p'); p.textContent = text;
+    $('reading-text').append(p);
   }
   $('download-doc').hidden = !doc.path;
   if (doc.path) $('download-doc').href = doc.path; else $('download-doc').removeAttribute('href');
   if (scroll) $('reading').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
-// Провал всегда 25%; если одна категория пуста, другая получает весь шанс успеха.
 function choosePool(roll, personal, common) {
   if (roll < FAILURE_CHANCE) return [];
   if (!common.length) return personal;
