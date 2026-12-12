@@ -1,8 +1,8 @@
 // Настройки игры: время в секундах, вероятность бесполезной находки.
 const SEARCH_SECONDS = 900;
 const SNAGGAT_SEARCH_SECONDS = 3;
-const FAILURE_CHANCE = 0.25;
-const PERSONAL_CHANCE = 0.25;
+const FAILURE_CHANCE = 0.20;
+const PERSONAL_CHANCE = 0.30;
 const PERSONAL_FOLDERS = {'Кирдан':'kirdan', 'Изуа':'izua', 'Иммит':'immit', 'Ааразим':'aarazim'};
 const CHARACTERS = ['Кирдан', 'Изуа', 'Иммит', 'Ааразим', 'Снаггат'];
 const KEY = 'babylon-library-v1';
@@ -34,7 +34,7 @@ function drawArchive() {
 function render() {
   $('login').hidden = !!current;
   $('room').hidden = !current;
-  if (!current) return;
+  if (!current) { showDocument(null, false); return; }
   $('greeting').textContent = `Библиотека приветствует тебя, ${current}.`;
   drawArchive(); showDocument(lastResult(), false); tick();
 }
@@ -69,14 +69,47 @@ function gibberish() {
   const alphabet = 'абвгдежзийклмнопрстуфхцчшщъыьэюя';
   return Array.from({length:3}, () => Array.from({length:12}, () => Array.from({length:3+Math.floor(Math.random()*9)}, () => alphabet[Math.floor(Math.random()*alphabet.length)]).join('')).join(' '));
 }
-function showDocument(doc, scroll = true) {
+window.BABYLON_MANUSCRIPTS = Object.create(null);
+const pendingManuscripts = new Map();
+let readingVersion = 0;
+function loadManuscript(doc) {
+  if (Object.hasOwn(window.BABYLON_MANUSCRIPTS, doc.id)) return Promise.resolve(window.BABYLON_MANUSCRIPTS[doc.id]);
+  if (pendingManuscripts.has(doc.id)) return pendingManuscripts.get(doc.id);
+  const promise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = doc.content;
+    script.onload = () => { script.remove(); const blocks = window.BABYLON_MANUSCRIPTS[doc.id]; Array.isArray(blocks) ? resolve(blocks) : reject(new Error('Invalid manuscript')); };
+    script.onerror = () => { script.remove(); reject(new Error('Manuscript unavailable')); };
+    document.head.append(script);
+  }).finally(() => pendingManuscripts.delete(doc.id));
+  pendingManuscripts.set(doc.id, promise);
+  return promise;
+}
+async function showDocument(doc, scroll = true) {
+  const version = ++readingVersion;
   $('reading').hidden = !doc;
-  if (!doc) return;
+  if (!doc) { $('reading-text').replaceChildren(); $('download-doc').hidden = true; return; }
   $('reading-title').textContent = doc.title;
   $('reading-title').hidden = !doc.title;
   const reader = $('reading-text');
   reader.replaceChildren();
-  const blocks = doc.blocks || (Array.isArray(doc.paragraphs) ? doc.paragraphs : [doc.paragraphs]).map(text => ({type:'text', text}));
+  $('download-doc').hidden = !doc.path;
+  if (doc.path) $('download-doc').href = doc.path; else $('download-doc').removeAttribute('href');
+  if (scroll) $('reading').scrollIntoView({behavior: 'smooth', block: 'start'});
+  let blocks;
+  try {
+    if (doc.content) {
+      reader.textContent = 'Загрузка рукописи…';
+      blocks = await loadManuscript(doc);
+    } else blocks = doc.blocks || (Array.isArray(doc.paragraphs) ? doc.paragraphs : [doc.paragraphs]).map(text => ({type:'text', text}));
+  } catch (error) {
+    if (version !== readingVersion) return;
+    reader.textContent = 'Не удалось загрузить рукопись. Запись сохранена в архиве. ';
+    const retry = document.createElement('button'); retry.textContent = 'Повторить';
+    retry.addEventListener('click', () => showDocument(doc, false)); reader.append(retry); return;
+  }
+  if (version !== readingVersion) return;
+  reader.replaceChildren();
   for (const block of blocks) {
     if (block.type === 'image') {
       const img = document.createElement('img');
@@ -102,11 +135,8 @@ function showDocument(doc, scroll = true) {
       p.style.whiteSpace = 'pre-wrap'; reader.append(p);
     }
   }
-  $('download-doc').hidden = !doc.path;
-  if (doc.path) $('download-doc').href = doc.path; else $('download-doc').removeAttribute('href');
-  if (scroll) $('reading').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
-// Провал всегда 25%; если одна категория пуста, другая получает весь шанс успеха.
+// Провал всегда 20%; если одна категория пуста, другая получает весь шанс успеха.
 function choosePool(roll, personal, common) {
   if (roll < FAILURE_CHANCE) return [];
   if (!common.length) return personal;
