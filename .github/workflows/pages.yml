@@ -1,3 +1,4 @@
+
 name: Publish library
 
 on:
@@ -18,16 +19,25 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: python3 -m pip install Pillow
+
       - name: Build document catalog
         run: python3 build_catalog.py
+
       - name: Prepare website
         run: |
           mkdir public
           cp index.html style.css script.js catalog.js public/
           cp -r documents public/
+          cp -r generated public/
+
       - uses: actions/configure-pages@v5
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+
       - uses: actions/deploy-pages@v4
         id: deployment
