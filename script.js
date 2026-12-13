@@ -3,13 +3,26 @@ const SEARCH_SECONDS = 900;
 const SNAGGAT_SEARCH_SECONDS = 3;
 const FAILURE_CHANCE = 0.20;
 const PERSONAL_CHANCE = 0.30;
-const PERSONAL_FOLDERS = {'Кирдан':'kirdan', 'Изуа':'izua', 'Иммит':'immit', 'Ааразим':'aarazim'};
-const CHARACTERS = ['Кирдан', 'Изуа', 'Иммит', 'Ааразим', 'Снаггат'];
+const PERSONAL_FOLDERS = {'Кирдан':'kirdan', 'Изуа':'izua', 'Иммит':'immit', 'Араазим':'aarazim'};
+const CHARACTERS = ['Кирдан', 'Изуа', 'Иммит', 'Араазим', 'Снаггат'];
 const KEY = 'babylon-library-v1';
 const $ = id => document.getElementById(id);
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {}; }
 state.players ??= {};
+// Исправление имени без потери ранее сохранённого прогресса.
+let renamed = false;
+if (Object.hasOwn(state.players, 'Ааразим')) {
+  const old = state.players['Ааразим'];
+  const existing = state.players['Араазим'];
+  state.players['Араазим'] = existing
+    ? {...(existing.endsAt || !old.endsAt ? existing : old), archive: [...new Set([...old.archive, ...existing.archive])]}
+    : old;
+  delete state.players['Ааразим'];
+  renamed = true;
+}
+if (state.current === 'Ааразим') { state.current = 'Араазим'; renamed = true; }
+if (renamed) save();
 let current = CHARACTERS.includes(state.current) ? state.current : null;
 
 // У каждого персонажа свой архив и время окончания поиска.
